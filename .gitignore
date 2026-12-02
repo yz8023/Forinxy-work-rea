@@ -1,0 +1,47 @@
+# 环境与工具产物
+*.exe
+*.dll
+*.so
+*.dylib
+*.apk
+*.ipa
+*.bin
+*.elf
+*.pcap
+*.pcapng
+*.dump
+
+# 反编译/逆向工具输出
+*_decompiled/
+jd_output/
+ida_output/
+ghidra_project/
+
+# 沙箱与实验环境
+vm/
+sandbox/
+*.vmdk
+*.qcow2
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Python 等运行时产物
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 敏感素材（勿提交）
+*.key
+*.pem
+*.crt
+*.p12
+credentials*
+secrets*
+targets*

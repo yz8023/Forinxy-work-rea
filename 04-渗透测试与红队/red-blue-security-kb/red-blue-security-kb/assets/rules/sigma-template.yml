@@ -1,0 +1,155 @@
+# =============================================================================
+# Sigma 规则模板（带注释）
+# -----------------------------------------------------------------------------
+# 用法：
+#   1) 复制本文件的"模板骨架"部分，取消注释，逐项填写。
+#   2) 用 sigmac / sigma-cli 转换到目标后端：
+#        sigma convert -t splunk   -p windows rules/*.yml
+#        sigma convert -t microsoft365defender rules/*.yml
+#        sigma convert -t elasticsearch rules/*.yml
+#   3) 每条规则上线前必须做两件事：
+#        - 跑一遍 Atomic Red Team 对应测试编号，确认能触发；
+#        - 在 24 小时真实流量里评估误报（falsepositives 必须写具体进程/账号）。
+#
+# 语法要点（Sigma v2）：
+#   - 顶层必填：title, logsource, detection；建议：id(UUID), status, description,
+#     references, author, date, tags(attack.*), falsepositives, level。
+#   - logsource 三选一组合：category / product / service / definition。
+#   - detection 里除 condition 外的键都是"搜索标识符"：selection_*, filter_*。
+#   - 修饰符：|contains |startswith |endswith |re |all |base64 |windash |cidr。
+#   - 值列表默认是 OR；同一个键上写多个值 + |all 才是 AND。
+#   - condition 支持：and / or / not / 1 of selection_* / all of them / them。
+#   - 转义：Windows 路径用单引号包住，反斜杠不需要双写。
+# =============================================================================
+
+# ------------------------------- 模板骨架 ------------------------------------
+# title: <一句话说明检测什么，不要写成"可疑活动">
+# id: <UUID v4，可用 python3 -c "import uuid;print(uuid.uuid4())">
+# status: experimental          # experimental / test / stable / deprecated
+# description: |
+#   <为什么这条规则有意义：攻击者用它做什么，正常业务长什么样>
+# references:
+#   - https://attack.mitre.org/techniques/Txxxx/
+# author: <姓名/团队>
+# date: 2025/01/01              # Sigma 约定 YYYY/MM/DD
+# modified: 2025/01/01
+# tags:
+#   - attack.execution
+#   - attack.t1059.001
+# logsource:
+#   category: process_creation   # process_creation / process_access / network_connection ...
+#   product: windows
+#   definition: 'Sysmon EID 1；若用 Windows 原生日志需改用 EventID 4688 并开命令行审计'
+# detection:
+#   selection_img:
+#     Image|endswith: '\powershell.exe'
+#   selection_cmd:
+#     CommandLine|contains|all:
+#       - '-enc'
+#       - 'FromBase64String'
+#   filter_admin:
+#     User|contains: 'svc_backup'
+#   condition: selection_img and selection_cmd and not filter_admin
+# fields:
+#   - CommandLine
+#   - ParentImage
+# falsepositives:
+#   - 运维批量脚本（需白名单具体路径）
+# level: high                   # informational / low / medium / high / critical
+# ----------------------------- 模板结束 --------------------------------------
+
+# =============================================================================
+# 可用规则 1：LSASS 内存访问（凭据转储）
+# 说明：T1003.001 的典型实现（mimikatz sekurlsa、procdump -ma lsass、comsvcs.dll
+#       MiniDump）都会以较高权限打开 lsass 进程。Sysmon EID 10 记录
+#       SourceImage/TargetImage/GrantedAccess/CallTrace，是性价比最高的一层。
+#       0x1010 = PROCESS_QUERY_LIMITED_INFORMATION|PROCESS_VM_READ
+#       0x1410 / 0x1438 / 0x143a 为常见 dump 组合；0x1fffff 为全权限。
+# =============================================================================
+title: LSASS 内存访问（潜在凭据转储）
+id: 4d1a9b52-7c3e-4a86-9f10-2b6e5c8d1a73
+status: test
+description: |
+  检测对 lsass.exe 的读取型进程访问。攻击者用它导出明文/哈希凭据（T1003.001）。
+  正常场景主要是 EDR/AV 自检与备份代理，需按环境补充白名单。
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://learn.microsoft.com/sysinternals/downloads/sysmon
+author: Eta 红蓝队知识库
+date: 2025/01/01
+modified: 2025/01/01
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+  definition: 'Sysmon EID 10（ProcessAccess）；需开启 ProcessAccess 事件采集'
+detection:
+  selection_target:
+    TargetImage|endswith: '\lsass.exe'
+  selection_access:
+    GrantedAccess|contains:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1fffff'
+  selection_calltrace:
+    CallTrace|contains:
+      - 'dbgcore.dll'
+      - 'dbghelp.dll'
+  filter_system:
+    SourceImage|startswith:
+      - 'C:\Windows\System32\svchost.exe'
+      - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+  condition: selection_target and (selection_access or selection_calltrace) and not filter_system
+fields:
+  - SourceImage
+  - TargetImage
+  - GrantedAccess
+  - CallTrace
+  - User
+falsepositives:
+  - 终端安全软件自检（按 SourceImage 加白，不要按 GrantedAccess 加白）
+  - 备份/监控代理读取进程内存（需逐个确认签名与路径）
+level: high
+
+# =============================================================================
+# 可用规则 2：计划任务 + 编码 PowerShell（横向/持久化常见组合）
+# =============================================================================
+title: 计划任务创建并执行编码 PowerShell
+id: a7c2f1e0-3b64-4d59-8e21-9f0d6c4b2a18
+status: test
+description: |
+  schtasks 创建任务并调用 powershell -enc，常见于横向移动与持久化（T1053.005 + T1059.001）。
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+author: Eta 红蓝队知识库
+date: 2025/01/01
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1053.005
+  - attack.t1059.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_schtasks:
+    Image|endswith: '\schtasks.exe'
+  selection_create:
+    CommandLine|contains: '/create'
+  selection_encoded:
+    CommandLine|contains:
+      - '-enc '
+      - '-encodedcommand'
+      - 'FromBase64String'
+  condition: selection_schtasks and selection_create and selection_encoded
+fields:
+  - CommandLine
+  - ParentImage
+  - User
+falsepositives:
+  - 软件部署系统使用编码 PowerShell 注册任务（按父进程加白）
+level: medium

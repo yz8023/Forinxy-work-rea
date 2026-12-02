@@ -1,0 +1,4 @@
+interface:
+  display_name: "毛玻璃通透风格设计｜简诗 AI"
+  short_description: "毛玻璃拟态设计风格系统，半透明层叠、模糊背景和微妙边框，输出适合现代简约App界面的设计规范。"
+  default_prompt: "使用 $glassmorphism 完成“毛玻璃通透风格设计”任务，并给出可执行结果。"

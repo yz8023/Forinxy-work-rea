@@ -1,0 +1,19 @@
+{
+  "source_key": "bergside__awesome-design-skills",
+  "repo_url": "https://github.com/bergside/awesome-design-skills",
+  "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+  "source_relative_path": "skills/glassmorphism/SKILL.md",
+  "source_skill_sha256": "aa8057f8e81f8dafa63ef80e5dc4870b4b74229c552a4958623da5bf25fb7b76",
+  "source_tree_sha256": "2c4722124235abdd162a4b2f227ab1508e28931a6ec39205874c30f8e850626b",
+  "effective_license": "MIT",
+  "license_files": [
+    "LICENSE"
+  ],
+  "target_category": "design-brand",
+  "selected_rank": 846,
+  "public_branding_applied": true,
+  "product_display_name": "毛玻璃通透风格设计｜简诗 AI",
+  "product_slug": "glassmorphism",
+  "productization": "简诗 AI canonical v1",
+  "product_summary": "毛玻璃拟态设计风格系统，半透明层叠、模糊背景和微妙边框，输出适合现代简约App界面的设计规范。"
+}

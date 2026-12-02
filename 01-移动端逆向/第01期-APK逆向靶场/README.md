@@ -1,0 +1,29 @@
+# 第01期靶场：lab01-target.apk
+
+## 靶场目标
+
+本目录中的 `lab01-target.apk` 是第01期（01-移动端逆向）的教学靶场目标。
+
+**已知公开信息**（学员也可自行验证）：
+
+- **包名**：`com.example.dyhelper`
+- **大小**：约 23.7 MB，单 DEX（`classes.dex`）
+- **ABI**：`arm64-v8a` / `armeabi-v7a`
+- **显著特征**：包含多个 native 库与动态加载组件，疑似**加壳 / 保护**：
+  - `lib/arm64-v8a/libdexkit.so`、`libdy_runtime.so`、`libblacklist_verify.so`
+  - `assets/dyhelper/payload-0.dydx`、`payload-1.dydx`、`daily_token.token`、`native_attest.dyat`
+- **权限**：`INTERNET`、`REQUEST_INSTALL_PACKAGES`、`WRITE_EXTERNAL_STORAGE` 等
+
+## 环境要求
+
+- Android 模拟器（arm64）或真机；具备 Root 或可使用 Frida 的环境（部分任务需要）
+- 工具：apktool、jadx、解压工具、Frida 套件、dex 分析工具（技能库中均有对应技能）
+
+## 使用方式
+
+- 安装：`adb install lab01-target.apk`，启动后观察界面与行为。
+- 详细任务见同目录 `TASKS.md`（已同步发布于 GitHub Release「第01期-移动端逆向」）。
+
+## 安全声明
+
+本 APK **仅作为教学靶场素材**，所有分析、脱壳、修改操作只允许在本地模拟器/分析环境中进行，严禁对任何真实目标使用相关技术。执行任务前请阅读 `_ops/scope-contract.md`。
